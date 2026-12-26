@@ -32,6 +32,9 @@ def create_app() -> Flask:
         SECRET_KEY=secrets.token_hex(24),
     )
     app.register_blueprint(audit_bp)
+    from sapsf_shared.ui import attach_studio_chrome
+
+    attach_studio_chrome(app, tool_id="sf-change-ledger")
 
     @app.get("/")
     def index():
@@ -199,4 +202,6 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5075, debug=False)
+    import os
+
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5075")), debug=False)
