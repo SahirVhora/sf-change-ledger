@@ -129,7 +129,9 @@ def create_app() -> Flask:
                 False,
             ),
         }
-        if format_name == "assurance":
+        if format_name in {"assurance", "pack"}:
+            import json as _json
+
             evidence = render_json(result).encode("utf-8")
             content = render_assurance(
                 result,
@@ -137,6 +139,16 @@ def create_app() -> Flask:
                 run_id=f"change-ledger-{report_id}",
                 evidence_type="change_report_json",
             )
+            if format_name == "pack":
+                from sapsf_shared.reporting import build_engagement_pack
+
+                pack = build_engagement_pack(_json.loads(content))
+                return send_file(
+                    BytesIO(pack.zip_bytes),
+                    mimetype="application/zip",
+                    as_attachment=True,
+                    download_name=pack.filename,
+                )
             return send_file(
                 BytesIO(content.encode("utf-8")),
                 mimetype="application/json; charset=utf-8",
