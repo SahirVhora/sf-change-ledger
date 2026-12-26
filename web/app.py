@@ -6,10 +6,16 @@ from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, abort, render_template, request, send_file
+from sf_audit.web import audit_bp
 from sf_change_ledger.assurance import render_assurance
 from sf_change_ledger.diff import compare_snapshots
 from sf_change_ledger.ingest import load_snapshot
-from sf_change_ledger.report import render_excel, render_html, render_json, render_markdown
+from sf_change_ledger.report import (
+    render_excel,
+    render_html,
+    render_json,
+    render_markdown,
+)
 from sf_change_ledger.risk import assess_diff
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
@@ -25,6 +31,10 @@ def create_app() -> Flask:
         MAX_CONTENT_LENGTH=32 * 1024 * 1024,
         SECRET_KEY=secrets.token_hex(24),
     )
+    app.register_blueprint(audit_bp)
+    from sapsf_shared.ui import attach_studio_chrome
+
+    attach_studio_chrome(app, tool_id="sf-change-ledger")
 
     @app.get("/")
     def index():
@@ -56,12 +66,16 @@ def create_app() -> Flask:
                 if not before.objects:
                     return render_template(
                         "index.html",
-                        errors=["No supported SuccessFactors objects were found in Before files."],
+                        errors=[
+                            "No supported SuccessFactors objects were found in Before files."
+                        ],
                     ), 400
                 if not after.objects:
                     return render_template(
                         "index.html",
-                        errors=["No supported SuccessFactors objects were found in After files."],
+                        errors=[
+                            "No supported SuccessFactors objects were found in After files."
+                        ],
                     ), 400
 
                 result = assess_diff(compare_snapshots(before, after))
@@ -115,7 +129,9 @@ def create_app() -> Flask:
                 False,
             ),
         }
-        if format_name == "assurance":
+        if format_name in {"assurance", "pack"}:
+            import json as _json
+
             evidence = render_json(result).encode("utf-8")
             content = render_assurance(
                 result,
@@ -123,6 +139,16 @@ def create_app() -> Flask:
                 run_id=f"change-ledger-{report_id}",
                 evidence_type="change_report_json",
             )
+            if format_name == "pack":
+                from sapsf_shared.reporting import build_engagement_pack
+
+                pack = build_engagement_pack(_json.loads(content))
+                return send_file(
+                    BytesIO(pack.zip_bytes),
+                    mimetype="application/zip",
+                    as_attachment=True,
+                    download_name=pack.filename,
+                )
             return send_file(
                 BytesIO(content.encode("utf-8")),
                 mimetype="application/json; charset=utf-8",
@@ -152,7 +178,9 @@ def create_app() -> Flask:
     return app
 
 
-def _validate_uploads(before_files: list[FileStorage], after_files: list[FileStorage]) -> list[str]:
+def _validate_uploads(
+    before_files: list[FileStorage], after_files: list[FileStorage]
+) -> list[str]:
     errors: list[str] = []
     if not any(file.filename for file in before_files):
         errors.append("Choose at least one Before file.")
@@ -163,7 +191,9 @@ def _validate_uploads(before_files: list[FileStorage], after_files: list[FileSto
             if not file.filename:
                 continue
             if Path(file.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
-                errors.append(f"{group}: {file.filename} is not an XML, JSON, or CSV file.")
+                errors.append(
+                    f"{group}: {file.filename} is not an XML, JSON, or CSV file."
+                )
     return errors
 
 
@@ -184,4 +214,6 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5075, debug=False)
+    import os
+
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5075")), debug=False)

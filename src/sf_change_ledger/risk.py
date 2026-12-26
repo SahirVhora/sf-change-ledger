@@ -12,7 +12,11 @@ def assess_diff(result: DiffResult) -> DiffResult:
         change.explanation = explanation
         change.test_focus = tests
     result.changes.sort(
-        key=lambda item: (-SEVERITY_ORDER[item.severity], item.object_type, item.object_id)
+        key=lambda item: (
+            -SEVERITY_ORDER[item.severity],
+            item.object_type,
+            item.object_id,
+        )
     )
     return result
 
@@ -23,7 +27,9 @@ def assess_change(change: ObjectChange) -> tuple[str, str, list[str]]:
             return (
                 "HIGH",
                 "A field or picklist value was removed. Imports, rules, workflows, or integrations may still reference it.",
-                ["Run regression tests for transactions and integrations using this object."],
+                [
+                    "Run regression tests for transactions and integrations using this object."
+                ],
             )
         return (
             "MEDIUM",
@@ -46,7 +52,8 @@ def assess_change(change: ObjectChange) -> tuple[str, str, list[str]]:
 
     paths = {item.path for item in change.property_changes}
     before_after = {
-        (item.path, str(item.before), str(item.after)) for item in change.property_changes
+        (item.path, str(item.before), str(item.after))
+        for item in change.property_changes
     }
 
     if _path_changed_to(paths, before_after, "nullable", "false") or _path_changed_to(
@@ -58,14 +65,18 @@ def assess_change(change: ObjectChange) -> tuple[str, str, list[str]]:
             ["Test create/update flows and inbound integrations for this entity."],
         )
 
-    if change.object_type == "picklist_value" and any(path.endswith("status") for path in paths):
+    if change.object_type == "picklist_value" and any(
+        path.endswith("status") for path in paths
+    ):
         return (
             "HIGH",
             "A picklist value status changed. Existing data, imports, and business rules may still depend on the old value.",
-            ["Test transactions and rules that select or validate this picklist value."],
+            [
+                "Test transactions and rules that select or validate this picklist value."
+            ],
         )
 
-    if any(path.endswith("type") or path.endswith("max_length") for path in paths):
+    if any(path.endswith(("type", "max_length")) for path in paths):
         return (
             "HIGH",
             "A field type or length changed. This can break integrations, templates, or validation logic.",
@@ -92,5 +103,6 @@ def _path_changed_to(
     if not any(path.endswith(suffix) for path in paths):
         return False
     return any(
-        path.endswith(suffix) and after.lower() == target for path, _before, after in before_after
+        path.endswith(suffix) and after.lower() == target
+        for path, _before, after in before_after
     )
