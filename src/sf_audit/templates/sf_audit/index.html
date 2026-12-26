@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>sf-audit - Control Centre</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --bg-secondary: #161b22;
+  --bg-tertiary: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #8b949e;
+  --accent: #58a6ff;
+  --accent-hover: #79b8ff;
+  --green: #3fb950;
+  --red: #f85149;
+  --yellow: #d29922;
+  --orange: #f0883e;
+  --purple: #bc8cff;
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header h1 .icon { font-size: 22px; }
+.header .badge {
+  font-size: 11px;
+  background: var(--accent);
+  color: #000;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+/* Navigation tabs */
+.nav {
+  display: flex;
+  gap: 2px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.nav button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  padding: 10px 16px;
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav button:hover { color: var(--text); }
+.nav button.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+.nav button .count {
+  background: var(--bg-tertiary);
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+/* Content */
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .emoji { font-size: 18px; }
+
+/* Dashboard cards */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.dash-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.dash-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.dash-card .icon { font-size: 28px; margin-bottom: 8px; }
+.dash-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.dash-card p { font-size: 12px; color: var(--text-muted); }
+.dash-card .stat {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 8px;
+  color: var(--accent);
+}
+
+/* Forms */
+.form-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.form-group {
+  flex: 1;
+  min-width: 200px;
+}
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+}
+.form-group input::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+/* Auth toggle */
+.auth-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.auth-toggle button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: all 0.15s;
+}
+.auth-toggle button.active {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+
+/* Buttons */
+.btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-danger {
+  background: transparent;
+  color: var(--red);
+  border-color: var(--red);
+}
+.btn-danger:hover { background: rgba(248, 81, 73, 0.1); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Progress bar */
+.progress-bar {
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.progress-bar .fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+/* Log */
+.log {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  max-height: 300px;
+  overflow-y: auto;
+  margin-top: 12px;
+}
+.log .entry {
+  padding: 3px 0;
+  display: flex;
+  gap: 8px;
+}
+.log .entry .time { color: var(--text-muted); }
+.log .entry .step { color: var(--accent); min-width: 80px; }
+.log .entry.success .step { color: var(--green); }
+.log .entry.error .step { color: var(--red); }
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+tr:hover td { background: var(--bg-tertiary); }
+
+/* Status badges */
+.badge-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-status.pending { background: var(--bg-tertiary); color: var(--text-muted); }
+.badge-status.running { background: rgba(88, 166, 255, 0.15); color: var(--accent); }
+.badge-status.done { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+.badge-status.error { background: rgba(248, 81, 73, 0.15); color: var(--red); }
+
+/* Report view */
+.report-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Checkbox */
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.checkbox-group input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+.checkbox-group label {
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  font-size: 13px;
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.2s;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error { border-left: 3px solid var(--red); }
+.toast.info { border-left: 3px solid var(--accent); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .container { padding: 16px; }
+  .form-row { flex-direction: column; }
+  .dashboard { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div style="background:#0f172a;color:#e2e8f0;padding:8px 18px;font-size:13px;font-family:system-ui,sans-serif;"><a href="/" style="color:#93c5fd;text-decoration:none;">&larr; Back to SF Change Ledger</a></div>
+
+<div class="header">
+  <h1><span class="icon">&#128202;</span> sf-audit</h1>
+  <span class="badge">Control Centre</span>
+</div>
+
+<div class="nav" id="nav">
+  <button class="active" data-tab="dashboard">&#127968; Dashboard</button>
+  <button data-tab="pull">&#128229; Pull</button>
+  <button data-tab="compare">&#128256; Compare</button>
+  <button data-tab="snapshots">&#128193; Snapshots <span class="count" id="snapCount">0</span></button>
+  <button data-tab="reports">&#128196; Reports <span class="count" id="reportCount">0</span></button>
+</div>
+
+<div class="container">
+  <!-- Dashboard -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="dashboard">
+      <div class="dash-card" onclick="switchTab('pull')">
+        <div class="icon">&#128229;</div>
+        <h3>Pull from OData</h3>
+        <p>Fetch entity data from SuccessFactors API</p>
+      </div>
+      <div class="dash-card" onclick="switchTab('compare')">
+        <div class="icon">&#128256;</div>
+        <h3>Compare Snapshots</h3>
+        <p>Diff two snapshots and generate audit report</p>
+      </div>
+      <div class="dash-card" onclick="switchTab('snapshots')">
+        <div class="icon">&#128193;</div>
+        <h3>Snapshots</h3>
+        <p>Manage local snapshot directories</p>
+        <div class="stat" id="dashSnapCount">0</div>
+      </div>
+      <div class="dash-card" onclick="switchTab('reports')">
+        <div class="icon">&#128196;</div>
+        <h3>Reports</h3>
+        <p>View generated audit reports</p>
+        <div class="stat" id="dashReportCount">0</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="emoji">&#9889;</span> Recent Activity</h2>
+      <div id="recentActivity" style="color: var(--text-muted); font-size: 13px;">
+        No activity yet. Pull data or run a comparison to get started.
+      </div>
+    </div>
+  </div>
+
+  <!-- Pull -->
+  <div class="panel" id="panel-pull">
+    <div class="card">
+      <h2><span class="emoji">&#128229;</span> Pull from SF OData API</h2>
+
+      <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+          <label>Base URL</label>
+          <input type="text" id="pullUrl" placeholder="https://api55.sapsf.eu/">
+        </div>
+        <div class="form-group" style="flex: 1;">
+          <label>Output Directory</label>
+          <input type="text" id="pullOutDir" placeholder="auto-generated">
+        </div>
+      </div>
+
+      <label style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Authentication</label>
+      <div class="auth-toggle">
+        <button class="active" onclick="setAuth('basic', this)">Basic Auth</button>
+        <button onclick="setAuth('oauth', this)">OAuth2</button>
+      </div>
+
+      <div id="authBasic">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="pullUsername" placeholder="user@company">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="pullPassword" placeholder="password">
+          </div>
+        </div>
+      </div>
+
+      <div id="authOauth" style="display: none;">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Client ID</label>
+            <input type="text" id="pullClientId" placeholder="oauth-client-id">
+          </div>
+          <div class="form-group">
+            <label>Client Secret</label>
+            <input type="password" id="pullClientSecret" placeholder="client-secret">
+          </div>
+          <div class="form-group">
+            <label>Company ID</label>
+            <input type="text" id="pullCompanyId" placeholder="company-id">
+          </div>
+        </div>
+      </div>
+
+      <label style="font-size: 12px; color: var(--text-muted); font-weight: 500;">Entity Selection</label>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Preset</label>
+          <select id="pullPreset">
+            <option value="">Custom entities below</option>
+            {% for p in presets %}
+            <option value="{{ p }}">{{ p | capitalize }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="flex: 2;">
+          <label>Entities (comma-separated, overrides preset)</label>
+          <input type="text" id="pullEntities" placeholder="EmpJob,Department,Division,Location">
+        </div>
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="pullActiveOnly">
+        <label for="pullActiveOnly">Active-only (filter by effective dates)</label>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button class="btn btn-primary" id="pullBtn" onclick="doPull()">&#9654; Start Pull</button>
+      </div>
+
+      <div id="pullProgress" style="display: none; margin-top: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span id="pullStatus" style="font-size: 13px; font-weight: 500;">Starting...</span>
+          <span id="pullPct" style="font-size: 13px; color: var(--text-muted);">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="fill" id="pullFill"></div>
+        </div>
+        <div class="log" id="pullLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare -->
+  <div class="panel" id="panel-compare">
+    <div class="card">
+      <h2><span class="emoji">&#128256;</span> Compare Snapshots</h2>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Left (Baseline)</label>
+          <select id="compLeft"></select>
+        </div>
+        <div class="form-group">
+          <label>Right (New)</label>
+          <select id="compRight"></select>
+        </div>
+        <div class="form-group">
+          <label>Report Name</label>
+          <input type="text" id="compOutName" placeholder="auto-generated">
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button class="btn btn-primary" id="compBtn" onclick="doCompare()">&#9654; Run Comparison</button>
+      </div>
+
+      <div id="compResult" style="display: none; margin-top: 16px;">
+        <div class="report-content" id="compContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshots -->
+  <div class="panel" id="panel-snapshots">
+    <div class="card">
+      <h2><span class="emoji">&#128193;</span> Snapshots</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Entities</th>
+              <th>Records</th>
+              <th>Files</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="snapTable"></tbody>
+        </table>
+      </div>
+      <div id="noSnaps" style="color: var(--text-muted); font-size: 13px; padding: 16px 0; text-align: center;">
+        No snapshots yet. Pull data from SF to create one.
+      </div>
+    </div>
+  </div>
+
+  <!-- Reports -->
+  <div class="panel" id="panel-reports">
+    <div class="card">
+      <h2><span class="emoji">&#128196;</span> Reports</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Size</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="reportTable"></tbody>
+        </table>
+      </div>
+      <div id="noReports" style="color: var(--text-muted); font-size: 13px; padding: 16px 0; text-align: center;">
+        No reports yet. Run a comparison to generate one.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CSRF_TOKEN = "{{ csrf_token() }}";
+// Tab navigation
+function switchTab(name) {
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.nav button[data-tab="${name}"]`).classList.add('active');
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if (name === 'snapshots' || name === 'dashboard') refreshAll();
+}
+
+document.querySelectorAll('.nav button').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// Auth toggle
+let authMode = 'basic';
+function setAuth(mode, el) {
+  authMode = mode;
+  document.querySelectorAll('.auth-toggle button').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('authBasic').style.display = mode === 'basic' ? 'block' : 'none';
+  document.getElementById('authOauth').style.display = mode === 'oauth' ? 'block' : 'none';
+}
+
+// Toast
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Pull
+async function doPull() {
+  const url = document.getElementById('pullUrl').value.trim();
+  if (!url) { toast('Enter the SF OData base URL', 'error'); return; }
+
+  const btn = document.getElementById('pullBtn');
+  btn.disabled = true;
+  btn.innerHTML = '&#9203; Pulling...';
+
+  const progress = document.getElementById('pullProgress');
+  progress.style.display = 'block';
+  document.getElementById('pullLog').innerHTML = '';
+
+  const preset = document.getElementById('pullPreset').value;
+  const entities = document.getElementById('pullEntities').value.trim();
+
+  const body = {
+    url: url,
+    out_dir: document.getElementById('pullOutDir').value.trim() || undefined,
+    preset: preset,
+    entities: entities,
+    active_only: document.getElementById('pullActiveOnly').checked,
+  };
+
+  if (authMode === 'basic') {
+    body.username = document.getElementById('pullUsername').value;
+    body.password = document.getElementById('pullPassword').value;
+  } else {
+    body.client_id = document.getElementById('pullClientId').value;
+    body.client_secret = document.getElementById('pullClientSecret').value;
+    body.company_id = document.getElementById('pullCompanyId').value;
+  }
+
+  try {
+    const resp = await fetch('/audit/pull', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN},
+      body: JSON.stringify(body),
+    });
+    const data = await resp.json();
+    if (data.error) { toast(data.error, 'error'); btn.disabled = false; btn.innerHTML = '&#9654; Start Pull'; return; }
+
+    toast('Pull started: ' + data.out_dir, 'info');
+    addLog('init', 'in-progress', 'Pull job started');
+
+    // Stream events
+    const es = new EventSource(`/audit/pull/stream/${data.job_id}`);
+    es.onmessage = (e) => {
+      const event = JSON.parse(e.data);
+      if (event.done) {
+        es.close();
+        btn.disabled = false;
+        btn.innerHTML = '&#9654; Start Pull';
+        refreshAll();
+        toast('Pull complete', 'success');
+        return;
+      }
+      addLog(event.step, event.status, event.message);
+      document.getElementById('pullStatus').textContent = event.step;
+      document.getElementById('pullPct').textContent = event.percent_complete + '%';
+      document.getElementById('pullFill').style.width = event.percent_complete + '%';
+      if (event.status === 'error') {
+        btn.disabled = false;
+        btn.innerHTML = '&#9654; Start Pull';
+        toast('Pull failed: ' + event.message, 'error');
+      }
+    };
+  } catch (err) {
+    toast('Error: ' + err.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '&#9654; Start Pull';
+  }
+}
+
+function addLog(step, status, message) {
+  const log = document.getElementById('pullLog');
+  const time = new Date().toLocaleTimeString();
+  const cls = status === 'success' ? 'success' : status === 'error' ? 'error' : '';
+  log.innerHTML += `<div class="entry ${cls}"><span class="time">${time}</span><span class="step">${step}</span><span>${message}</span></div>`;
+  log.scrollTop = log.scrollHeight;
+}
+
+// Compare
+async function doCompare() {
+  const left = document.getElementById('compLeft').value;
+  const right = document.getElementById('compRight').value;
+  if (!left || !right) { toast('Select both left and right snapshots', 'error'); return; }
+  if (left === right) { toast('Select different snapshots', 'error'); return; }
+
+  const btn = document.getElementById('compBtn');
+  btn.disabled = true;
+  btn.innerHTML = '&#9203; Comparing...';
+
+  try {
+    const resp = await fetch('/audit/compare', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN},
+      body: JSON.stringify({
+        left: left,
+        right: right,
+        out_name: document.getElementById('compOutName').value.trim() || undefined,
+      }),
+    });
+    const data = await resp.json();
+    if (data.error) { toast(data.error, 'error'); }
+    else {
+      document.getElementById('compResult').style.display = 'block';
+      document.getElementById('compContent').textContent = data.content;
+      toast('Report generated: ' + data.report_name, 'success');
+      refreshAll();
+    }
+  } catch (err) {
+    toast('Error: ' + err.message, 'error');
+  }
+  btn.disabled = false;
+  btn.innerHTML = '&#9654; Run Comparison';
+}
+
+// Refresh data
+async function refreshAll() {
+  try {
+    const resp = await fetch('/audit/api/snapshots');
+    const snaps = await resp.json();
+    updateSnapTable(snaps);
+  } catch (e) {}
+  try {
+    const resp = await fetch('/audit/reports');
+    const reports = await resp.json();
+    updateReportTable(reports);
+  } catch (e) {}
+}
+
+function updateSnapTable(snaps) {
+  const tbody = document.getElementById('snapTable');
+  const noSnaps = document.getElementById('noSnaps');
+  document.getElementById('snapCount').textContent = snaps.length;
+  document.getElementById('dashSnapCount').textContent = snaps.length;
+
+  // Update compare dropdowns
+  const leftSel = document.getElementById('compLeft');
+  const rightSel = document.getElementById('compRight');
+  const opts = snaps.map(s => `<option value="${s.name}">${s.name} (${s.entity_count} entities, ${s.record_count} records)</option>`).join('');
+  leftSel.innerHTML = '<option value="">-- Select --</option>' + opts;
+  rightSel.innerHTML = '<option value="">-- Select --</option>' + opts;
+
+  if (snaps.length === 0) { noSnaps.style.display = 'block'; tbody.innerHTML = ''; return; }
+  noSnaps.style.display = 'none';
+  tbody.innerHTML = snaps.map(s => `
+    <tr>
+      <td style="font-family: var(--mono); font-size: 12px;">${s.name}</td>
+      <td>${s.entity_count}</td>
+      <td>${s.record_count.toLocaleString()}</td>
+      <td>${s.file_count}</td>
+      <td>${s.created}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteSnap('${s.name}')">&#128465;</button></td>
+    </tr>
+  `).join('');
+}
+
+function updateReportTable(reports) {
+  const tbody = document.getElementById('reportTable');
+  const noReports = document.getElementById('noReports');
+  document.getElementById('reportCount').textContent = reports.length;
+  document.getElementById('dashReportCount').textContent = reports.length;
+
+  if (reports.length === 0) { noReports.style.display = 'block'; tbody.innerHTML = ''; return; }
+  noReports.style.display = 'none';
+  tbody.innerHTML = reports.map(r => {
+    const size = r.size > 1024 ? (r.size / 1024).toFixed(1) + ' KB' : r.size + ' B';
+    const viewLink = r.name.endsWith('.md') ? `/audit/reports/${r.name}` : `/audit/reports/${r.name}`;
+    return `<tr>
+      <td style="font-family: var(--mono); font-size: 12px;"><a href="${viewLink}" style="color: var(--accent); text-decoration: none;">${r.name}</a></td>
+      <td>${size}</td>
+      <td>${r.created}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteReport('${r.name}')">&#128465;</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function deleteSnap(name) {
+  if (!confirm(`Delete snapshot "${name}"?`)) return;
+  await fetch(`/audit/api/snapshots/${name}`, {method: 'DELETE', headers: {'X-CSRF-Token': CSRF_TOKEN}});
+  refreshAll();
+  toast('Deleted: ' + name, 'info');
+}
+
+async function deleteReport(name) {
+  if (!confirm(`Delete report "${name}"?`)) return;
+  await fetch(`/audit/reports/${name}`, {method: 'DELETE', headers: {'X-CSRF-Token': CSRF_TOKEN}});
+  refreshAll();
+  toast('Deleted: ' + name, 'info');
+}
+
+// Init
+refreshAll();
+</script>
+</body>
+</html>

@@ -29,6 +29,7 @@ Issues = "https://github.com/SahirVhora/sf-change-ledger/issues"
 
 [project.scripts]
 sf-change-ledger = "sf_change_ledger.cli:main"
+sf-audit = "sf_audit.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

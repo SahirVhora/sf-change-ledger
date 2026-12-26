@@ -6,10 +6,16 @@ from io import BytesIO
 from pathlib import Path
 
 from flask import Flask, abort, render_template, request, send_file
+from sf_audit.web import audit_bp
 from sf_change_ledger.assurance import render_assurance
 from sf_change_ledger.diff import compare_snapshots
 from sf_change_ledger.ingest import load_snapshot
-from sf_change_ledger.report import render_excel, render_html, render_json, render_markdown
+from sf_change_ledger.report import (
+    render_excel,
+    render_html,
+    render_json,
+    render_markdown,
+)
 from sf_change_ledger.risk import assess_diff
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
@@ -25,6 +31,7 @@ def create_app() -> Flask:
         MAX_CONTENT_LENGTH=32 * 1024 * 1024,
         SECRET_KEY=secrets.token_hex(24),
     )
+    app.register_blueprint(audit_bp)
 
     @app.get("/")
     def index():
@@ -56,12 +63,16 @@ def create_app() -> Flask:
                 if not before.objects:
                     return render_template(
                         "index.html",
-                        errors=["No supported SuccessFactors objects were found in Before files."],
+                        errors=[
+                            "No supported SuccessFactors objects were found in Before files."
+                        ],
                     ), 400
                 if not after.objects:
                     return render_template(
                         "index.html",
-                        errors=["No supported SuccessFactors objects were found in After files."],
+                        errors=[
+                            "No supported SuccessFactors objects were found in After files."
+                        ],
                     ), 400
 
                 result = assess_diff(compare_snapshots(before, after))
@@ -152,7 +163,9 @@ def create_app() -> Flask:
     return app
 
 
-def _validate_uploads(before_files: list[FileStorage], after_files: list[FileStorage]) -> list[str]:
+def _validate_uploads(
+    before_files: list[FileStorage], after_files: list[FileStorage]
+) -> list[str]:
     errors: list[str] = []
     if not any(file.filename for file in before_files):
         errors.append("Choose at least one Before file.")
@@ -163,7 +176,9 @@ def _validate_uploads(before_files: list[FileStorage], after_files: list[FileSto
             if not file.filename:
                 continue
             if Path(file.filename).suffix.lower() not in ALLOWED_EXTENSIONS:
-                errors.append(f"{group}: {file.filename} is not an XML, JSON, or CSV file.")
+                errors.append(
+                    f"{group}: {file.filename} is not an XML, JSON, or CSV file."
+                )
     return errors
 
 
