@@ -24,3 +24,9 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Generate and verify a sample change pack
+        run: |
+          report="$RUNNER_TEMP/sample-change-pack.md"
+          python -m sf_change_ledger compare --left samples/before --right samples/after --out "$report"
+          grep -Fx -- '- Added: 2' "$report"
+          grep -Fx -- '- Modified: 3' "$report"
