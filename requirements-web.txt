@@ -1,4 +1,4 @@
 -c security-constraints.txt
 Flask>=3.0
 openpyxl>=3.1
-sapsf-shared @ git+https://github.com/SahirVhora/sapsf-shared.git@2cde608d63515b12adb23add9dd0b78565e88428
+sapsf-shared @ git+https://github.com/SahirVhora/sapsf-shared.git@0cacbba08eb91bb07f081e0ea139f006628feeeb
