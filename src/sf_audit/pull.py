@@ -24,6 +24,7 @@ from typing import Any, Dict, List
 import requests
 
 from sapsf_shared.auth import AuthConfig, build_auth_headers
+from sapsf_shared.pagination import trusted_pagination_url
 from sapsf_shared.retry import get_with_retry
 
 PAGE_SIZE = 1000
@@ -180,7 +181,8 @@ def _fetch_all_pages(
     expand: str | None = None,
 ) -> List[Dict[str, Any]]:
     """Fetch all records for an entity with automatic pagination."""
-    endpoint = f"{base_url.rstrip('/')}/odata/v2/{entity}"
+    service = f"{base_url.rstrip('/')}/odata/v2"
+    endpoint = f"{service}/{entity}"
     params: dict[str, str] = {
         "$format": "json",
         "$top": str(PAGE_SIZE),
@@ -201,7 +203,7 @@ def _fetch_all_pages(
     if total_count is None:
         if next_url:
             all_results = _fetch_sequential_with_next(
-                first_results, next_url, headers, verbose
+                first_results, next_url, headers, verbose, service, first_url
             )
         else:
             all_results = _fetch_sequential_with_skip(
@@ -265,27 +267,25 @@ def _parse_total_count(data: dict) -> int | None:
 
 
 def _fetch_sequential_with_next(
-    first_results: list, next_url: str, headers: dict, verbose: bool
+    first_results: list,
+    next_url: str,
+    headers: dict,
+    verbose: bool,
+    service: str,
+    url: str,
 ) -> list:
-    """Follow __next links for pagination. Trust boundary: SF's __next must stay on the same origin; the shared SDK's pagination policy is enforced inside SFClient, but here we still validate that the next URL is on the configured SF OData origin before fetching."""
-    from urllib.parse import urlparse
-
-    base = urlparse(next_url)
-    if not (base.scheme in ("http", "https") and base.netloc):
-        raise requests.exceptions.HTTPError(
-            f"Rejecting non-HTTP __next url: {next_url}"
-        )
+    """Resolve each continuation against the previous trusted page."""
     all_results = list(first_results)
     page = 1
-    url = next_url
-    while url:
+    while next_url:
+        url = trusted_pagination_url(service, next_url, url)
         page += 1
         if verbose:
             print(f"  Fetching page {page}...", flush=True)
         data = _request_json(url, headers)
         results = data.get("d", {}).get("results", [])
         all_results.extend(results)
-        url = data.get("d", {}).get("__next")
+        next_url = data.get("d", {}).get("__next")
     return all_results
 
 
